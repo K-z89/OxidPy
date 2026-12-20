@@ -1,0 +1,103 @@
+name: OxidPy V1 CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+
+    runs-on: ${{ matrix.os }}
+
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+
+        python:
+          - "3.10"
+          - "3.12"
+          - "3.13"
+
+    env:
+      PYTHONUTF8: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Environment diagnostics
+        run: python oxidpy.py doctor
+
+      - name: Check Python syntax
+        run: python -m compileall oxidpy.py test_oxidpy.py
+
+      - name: Initialize examples
+        run: python oxidpy.py init
+
+      - name: Run differential tests
+        run: python -m unittest -v test_oxidpy
+
+      - name: Check demo
+        run: python oxidpy.py check examples/demo.py
+
+      - name: Generate optimized Rust
+        run: python oxidpy.py convert examples/demo.py --format --stats
+
+      - name: Compile release
+        run: python oxidpy.py build examples/demo.py --release
+
+      - name: Check unoptimized compiler
+        run: python oxidpy.py check examples/demo.py --no-optimize
+
+      - name: Generate Cargo project
+        run: python oxidpy.py cargo examples/demo.py --directory generated_app
+
+      - name: Check Cargo project
+        run: cargo check --manifest-path generated_app/Cargo.toml
+
+      - name: Generate AST
+        run: python oxidpy.py graph examples/demo.py -o demo.dot
+
+      - name: Create source archive
+        run: python oxidpy.py package -o OxidPy-V1.zip
+
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: OxidPy-V1-${{ matrix.os }}-${{ matrix.python }}
+          path: OxidPy-V1.zip
+
+      - name: Upload generated Rust
+        uses: actions/upload-artifact@v4
+        with:
+          name: Generated-Rust-${{ matrix.os }}-${{ matrix.python }}
+          path: examples/demo.rs
