@@ -1,0 +1,58 @@
+# Python
+
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environments
+
+.venv/
+venv/
+env/
+.env
+
+# Rust
+
+target/
+*.exe
+*.bin
+*.pdb
+
+# Generated files
+
+examples/*.rs
+generated_app/
+rust_project/
+
+# Build
+
+build/
+dist/
+*.egg-info/
+*.whl
+*.zip
+
+# Testing
+
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editors
+
+.idea/
+.vscode/
+*.swp
+
+# Operating systems
+
+.DS_Store
+Thumbs.db
+
+# Logs
+
+*.log
+
+# Generated graphs
+
+*.dot
